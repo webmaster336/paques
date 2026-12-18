@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jeu de Pâques – Trouvez l'œuf gagnant !</title>
+<style>
+/* ===== Base ===== */
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;background:#5a7f3c;
+  font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#live{z-index:1;pointer-events:none}
+#fx{z-index:30;pointer-events:none}
+/* lumière douce de printemps */
+.light{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(ellipse at 20% 0%,rgba(255,252,200,.45),transparent 55%)}
+main{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:clamp(22px,6vh,60px);pointer-events:none;padding:12px;box-sizing:border-box}
+h1{margin:0;text-align:center;font-size:clamp(22px,5.2vw,40px);color:#3d6234;background:rgba(255,255,255,.86);
+  padding:.35em 1em;border-radius:999px;box-shadow:0 6px 18px rgba(0,60,0,.25);animation:title 3s ease-in-out infinite}
+@keyframes title{50%{transform:translateY(-4px) rotate(-.6deg)}}
+
+/* ===== Œufs ===== */
+#eggs{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(20px,4vw,56px);
+  max-width:min(900px,94vw);--w:clamp(78px,17vw,150px)}
+.egg-wrap{position:relative;width:var(--w);height:calc(var(--w)*1.3);border:0;background:none;padding:0;
+  cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent;
+  animation:drop .7s cubic-bezier(.3,1.5,.5,1) both;animation-delay:calc(var(--i)*.12s)}
+.egg-wrap:nth-child(even){translate:0 14px}
+@keyframes drop{from{transform:translateY(-120px);opacity:0}to{transform:none;opacity:1}}
+.shadow{position:absolute;left:6%;right:6%;bottom:-7px;height:15%;filter:blur(3px);
+  background:radial-gradient(ellipse,rgba(0,40,0,.55),transparent 70%)}
+.body{position:absolute;inset:0;display:block;transform-origin:50% 100%;transition:filter .2s,scale .2s;
+  animation:bob 3.2s ease-in-out infinite;animation-delay:calc(var(--i)*-.7s)}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-8px) rotate(2deg)}}
+.egg-wrap:hover:not(.cracking) .body,.egg-wrap:focus-visible .body{
+  filter:drop-shadow(0 0 10px rgba(255,255,225,.85)) brightness(1.06);scale:1.07}
+.busy .egg-wrap{cursor:default}
+.busy .egg-wrap:not(.cracking){opacity:.7;transition:opacity .4s}
+.shell{position:absolute;inset:0;display:block}
+.egg{position:absolute;inset:0;display:block;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;
+  box-shadow:inset -9px -13px 20px rgba(0,0,0,.24),inset 8px 8px 14px rgba(255,255,255,.35)}
+.egg::after{content:"";position:absolute;left:20%;top:12%;width:22%;height:30%;border-radius:50%;
+  background:radial-gradient(ellipse at 40% 40%,rgba(255,255,255,.8),transparent 70%);transform:rotate(25deg)}
+/* 4 décors : bandes, pois, zigzag, fleurs */
+.e1{background:repeating-linear-gradient(0deg,transparent 0 14%,rgba(255,255,255,.55) 14% 20%),linear-gradient(160deg,#4a4a4a,#111)}
+.e2{background:radial-gradient(circle,rgba(40,40,40,.85) 0 22%,transparent 24%) 0 0/26% 20%,linear-gradient(160deg,#ffffff,#d8d4cc)}
+.e3{background:linear-gradient(135deg,rgba(255,240,215,.45) 25%,transparent 25% 50%,rgba(255,240,215,.45) 50% 75%,transparent 75%) 0 0/22% 16%,linear-gradient(160deg,#a8714a,#6b4129)}
+.e4{background:repeating-linear-gradient(135deg,#fff 0 9%,#161616 9% 18%)}
+
+/* Fissures dessinées progressivement */
+.cracks{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.cracks path{fill:none;stroke:#44281a;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+  stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .3s linear;transition-delay:var(--d)}
+.cracking .cracks path{stroke-dashoffset:0}
+.cracking .shell{animation:shake .9s linear both}
+@keyframes shake{0%{transform:none}12%{transform:rotate(-2deg)}24%{transform:rotate(2.5deg)}
+ 36%{transform:rotate(-4deg)}48%{transform:rotate(4.5deg)}60%{transform:rotate(-6deg) translateX(-2px)}
+ 72%{transform:rotate(6deg) translateX(2px)}84%{transform:rotate(-7deg)}100%{transform:rotate(5deg)}}
+
+/* Ce qu'il y avait dans l'œuf */
+.reveal{position:absolute;left:50%;top:42%;font-size:calc(var(--w)*.5);line-height:1;
+  translate:-50% -50%;scale:.2;opacity:0}
+.broken .reveal{animation:pop .5s .15s cubic-bezier(.3,1.6,.5,1) forwards}
+.broken .rw{animation:pop .5s .15s cubic-bezier(.3,1.6,.5,1) forwards,glow 1s .7s ease-in-out infinite}
+.broken .rl{animation:pop .5s .15s cubic-bezier(.3,1.6,.5,1) forwards,wag 1s .7s ease-in-out infinite}
+@keyframes pop{to{opacity:1;scale:1}}
+@keyframes glow{50%{filter:drop-shadow(0 0 14px gold)}}
+@keyframes wag{25%{rotate:-14deg}75%{rotate:14deg}}
+
+/* ===== Popup ===== */
+.overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;
+  background:rgba(15,40,10,.5);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .35s}
+.overlay.show{opacity:1;pointer-events:auto}
+.card{position:relative;isolation:isolate;overflow:hidden;width:min(92vw,520px);box-sizing:border-box;
+  padding:30px 26px 28px;text-align:center;border-radius:28px;background:linear-gradient(#fffef6,#fff0c4);
+  box-shadow:0 20px 60px rgba(0,0,0,.4);transform:scale(.5) translateY(40px);transition:transform .55s cubic-bezier(.3,1.5,.5,1)}
+.show .card{transform:none}
+.card.win{border:4px solid #f5b823;box-shadow:0 0 0 6px rgba(255,220,100,.45),0 0 60px rgba(255,200,40,.8),0 20px 60px rgba(0,0,0,.4)}
+.card.win::before{content:"";position:absolute;inset:-60%;z-index:-1;opacity:.45;animation:spin 14s linear infinite;
+  background:conic-gradient(rgba(255,215,80,.8),transparent 12%,rgba(255,215,80,.8) 25%,transparent 37%,rgba(255,215,80,.8) 50%,transparent 62%,rgba(255,215,80,.8) 75%,transparent 87%,rgba(255,215,80,.8))}
+@keyframes spin{to{rotate:360deg}}
+.icon{font-size:64px;line-height:1.1;margin-bottom:6px;display:inline-block}
+.win .icon{animation:bounce 1s ease-in-out infinite}
+@keyframes bounce{50%{transform:translateY(-10px) scale(1.12)}}
+.lose .icon{animation:shrug 2.2s ease-in-out infinite}
+@keyframes shrug{0%,100%{rotate:0deg}20%{rotate:-14deg}40%{rotate:14deg}60%{rotate:-10deg}80%{rotate:6deg}}
+.lose::after{content:"🍂";position:absolute;bottom:6px;left:-40px;font-size:26px;animation:roll 4s linear infinite}
+@keyframes roll{to{left:105%;rotate:720deg}}
+h2{margin:6px 0 10px;font-size:clamp(30px,7vw,46px);line-height:1.1;color:#a8455f;text-shadow:0 2px 0 #fff,0 4px 10px rgba(168,69,95,.25)}
+.lose h2{color:#6b5a3a;font-size:clamp(26px,6vw,38px)}
+#rm{margin:0 0 18px;color:#4a3b1e;font-size:clamp(17px,3vw,21px);line-height:1.45}
+#rm strong{background:linear-gradient(transparent 55%,#ffe14d 55%);padding:0 3px}
+#rm em{display:inline-block;margin-top:6px;letter-spacing:.05em;font-style:normal;font-weight:700;color:#3d6234}
+.btn{border:0;cursor:pointer;color:#fff;font:700 18px "Trebuchet MS",sans-serif;padding:13px 34px;border-radius:999px;
+  background:linear-gradient(#8fb862,#55873f);box-shadow:0 6px 0 #3b6330,0 10px 18px rgba(0,0,0,.25);transition:transform .15s}
+.btn:hover{transform:translateY(-2px)}.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #3b6330}
+.ring{position:fixed;left:0;top:0;width:44px;height:44px;border-radius:50%;z-index:3;pointer-events:none;opacity:0;
+  transition:opacity .3s;border:3px solid rgba(255,255,255,.9);background:rgba(255,255,255,.28);box-shadow:0 0 14px rgba(255,255,255,.6)}
+.ring.on{opacity:1}
+.hint{margin:0;font-size:clamp(14px,3.6vw,18px);color:#3d6234;background:rgba(255,255,255,.82);padding:.4em 1em;
+  border-radius:999px;transition:opacity .6s;animation:title 3s ease-in-out infinite}
+.hint.off{opacity:0}
+@media (prefers-reduced-motion:reduce){.body,h1{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>   <!-- prairie statique -->
+<canvas id="live"></canvas> <!-- herbe qui bouge + traces -->
+<div class="light"></div>
+<div class="ring" id="ring"></div> <!-- doigt fantôme de démonstration -->
+<main>
+  <h1>🐣 Trouvez l'œuf gagnant !</h1>
+  <div id="eggs"></div>
+  <p class="hint" id="hint">🌿 Glissez dans l'herbe !</p>
+</main>
+<div class="overlay" id="overlay" role="dialog" aria-live="polite">
+  <div class="card" id="card">
+    <div class="icon" id="ci"></div>
+    <h2 id="rt"></h2>
+    <p id="rm"></p>
+    <button class="btn" id="replay">Rejouer</button>
+  </div>
+</div>
+<canvas id="fx"></canvas>   <!-- confettis -->
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const eggsBox = $('#eggs'), overlay = $('#overlay'), card = $('#card');
+  const rt = $('#rt'), rm = $('#rm'), ci = $('#ci');
+  const bctx = $('#bg').getContext('2d'), lctx = $('#live').getContext('2d'), fctx = $('#fx').getContext('2d');
+  const rnd = (a, b) => a + Math.random() * (b - a);
+
+  let W = 0, H = 0, sway = [], trail = [], parts = [], fxDirty = false, winActive = false;
+  let winner = 0, locked = false;
+
+  /* ---------- Lame d'herbe effilée : base large, pointe fine ---------- */
+  function blade(c, x, y, tx, ty, cx, cy, w) {
+    c.moveTo(x - w / 2, y); c.quadraticCurveTo(cx - w * .35, cy, tx, ty);
+    c.quadraticCurveTo(cx + w * .35, cy, x + w / 2, y); c.closePath();
+  }
+
+  /* ---------- Prairie (dessinée une seule fois) ---------- */
+  function drawBg() {
+    const g = bctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#a9c46a'); g.addColorStop(.4, '#6f9f44'); g.addColorStop(1, '#2f5a2c');
+    bctx.fillStyle = g; bctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 16; i++) {                               // taches de lumière / d'ombre
+      const x = rnd(0, W), y = rnd(0, H), r = rnd(120, 340), rg = bctx.createRadialGradient(x, y, 0, x, y, r);
+      rg.addColorStop(0, Math.random() < .5 ? 'rgba(210,235,150,.2)' : 'rgba(15,55,25,.28)');
+      rg.addColorStop(1, 'rgba(0,0,0,0)'); bctx.fillStyle = rg; bctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+    }
+    // lames triées de haut en bas : les plus proches recouvrent les plus lointaines
+    const n = Math.min(14000, W * H / 130) | 0, bl = [];
+    for (let i = 0; i < n; i++) bl.push({ x: rnd(-10, W + 10), y: rnd(0, H + 20) });
+    bl.sort((a, b) => a.y - b.y);
+    for (const b of bl) {
+      const d = .3 + .7 * b.y / H, len = rnd(10, 30) * d + 5, lean = rnd(-.45, .45) * len, w = 1.6 + 2.6 * d;
+      const h = rnd(82, 108) | 0, s = rnd(30, 46) | 0, l = rnd(20, 40) | 0;
+      const gr = bctx.createLinearGradient(b.x, b.y, b.x + lean, b.y - len);
+      gr.addColorStop(0, `hsl(${h} ${s}% ${Math.max(10, l - 12)}%)`); gr.addColorStop(1, `hsl(${h - 4} ${s - 4}% ${l + 18}%)`);
+      bctx.fillStyle = gr; bctx.beginPath();
+      blade(bctx, b.x, b.y, b.x + lean, b.y - len, b.x + lean * .25, b.y - len * .6, w); bctx.fill();
+    }
+    // quelques fleurs sauvages discrètes, blanches ou crème
+    for (let i = 0; i < (W * H / 60000 | 0) + 5; i++) {
+      const x = rnd(0, W), y = rnd(H * .25, H), s = 2 + 3.5 * y / H;
+      bctx.strokeStyle = '#3d6234'; bctx.lineWidth = 1.2; bctx.beginPath(); bctx.moveTo(x, y); bctx.lineTo(x, y + s * 3); bctx.stroke();
+      bctx.fillStyle = i % 4 ? 'rgba(250,248,240,.92)' : 'rgba(240,222,160,.9)';
+      for (let k = 0; k < 5; k++) { const a = k * 1.2566; bctx.beginPath(); bctx.arc(x + Math.cos(a) * s * .8, y + Math.sin(a) * s * .8, s * .55, 0, 7); bctx.fill(); }
+      bctx.fillStyle = '#c9a43a'; bctx.beginPath(); bctx.arc(x, y, s * .4, 0, 7); bctx.fill();
+    }
+  }
+
+  /* ---------- Herbe qui ondule au vent ---------- */
+  function buildSway() {
+    const n = Math.min(1100, W * H / 1900 | 0); sway = [];
+    for (let i = 0; i < n; i++) {
+      const y = rnd(H * .08, H), d = .3 + .7 * y / H;
+      sway.push({ x: rnd(0, W), y, l: rnd(16, 36) * d + 7, w: 1.8 + 2.4 * d, p: rnd(0, 6.28), c: i % 3 });
+    }
+  }
+  const swayCols = ['rgba(88,138,60,.88)', 'rgba(122,168,74,.88)', 'rgba(60,108,56,.88)'];
+
+  /* ---------- Herbe écrasée : les lames se couchent puis se redressent ---------- */
+  const LIFE = 3400; // durée totale (ms)
+  function addBlade(x, y, ang) {
+    trail.push({ x, y, l: rnd(22, 38) * (.5 + .5 * y / H) + 7, a: ang + rnd(-.5, .5), w: rnd(5, 8) * (.65 + .35 * y / H),
+      t: performance.now(), p: rnd(0, 6.28), lt: rnd(0, 1), h: rnd(84, 104) | 0 });
+    if (trail.length > 900) trail.shift();
+  }
+  function drawTrail(t) {
+    for (let pass = 0; pass < 2; pass++) {                       // passe 0 : ombre au sol, passe 1 : lames
+      for (let i = trail.length - 1; i >= 0; i--) {
+        const b = trail[i], k = (t - b.t) / LIFE;
+        if (k >= 1) { if (pass) trail.splice(i, 1); continue; }
+        const bend = k < .3 ? 1 : Math.pow(1 - (k - .3) / .7, 1.8);   // reste couchée, puis se relève
+        const ux = b.x + Math.sin(t * .0017 + b.p) * b.l * .2, uy = b.y - b.l;
+        const lx = b.x + Math.cos(b.a) * b.l * .95, ly = b.y + Math.sin(b.a) * b.l * .5;
+        const tx = ux + (lx - ux) * bend, ty = uy + (ly - uy) * bend;
+        const cx = b.x + (tx - b.x) * (.3 + .2 * bend), cy = b.y + (ty - b.y) * (.6 - .1 * bend) - b.l * .22 * bend;
+        const fade = k > .85 ? (1 - k) / .15 : 1;
+        lctx.beginPath();
+        if (!pass) {                                             // ombre portée : donne du volume à la zone aplatie
+          lctx.globalAlpha = .28 * bend * fade; lctx.fillStyle = '#10300f';
+          blade(lctx, b.x + 1.5, b.y + 2.5, tx + 2, ty + 3, cx + 2, cy + 3, b.w * 1.5);
+        } else {                                                 // face de la lame : plus claire quand elle est couchée
+          lctx.globalAlpha = fade;
+          lctx.fillStyle = `hsl(${b.h} ${34 + 6 * bend}% ${30 + b.lt * 10 + 14 * bend}%)`;
+          blade(lctx, b.x, b.y, tx, ty, cx, cy, b.w);
+        }
+        lctx.fill();
+      }
+    }
+    lctx.globalAlpha = 1;
+  }
+    let last = null;
+  addEventListener('pointermove', e => {
+    touched();
+    const x = e.clientX, y = e.clientY;
+    if (last) {
+      const dx = x - last.x, dy = y - last.y, d = Math.hypot(dx, dy);
+      if (d > 0) {
+        const ang = Math.atan2(dy, dx), steps = Math.min(30, Math.ceil(d / 5));
+        for (let s = 0; s < steps; s++) {
+          const f = s / steps;
+          for (let k = 0; k < 2; k++) addBlade(last.x + dx * f + rnd(-22, 22), last.y + dy * f + rnd(-9, 12), ang);
+        }
+      }
+    }
+    last = { x, y };
+  });
+  addEventListener('pointerdown', e => {
+    touched(); last = { x: e.clientX, y: e.clientY };
+    for (let k = 0; k < 16; k++) { const a = rnd(0, 6.28), r = rnd(6, 30); addBlade(e.clientX + Math.cos(a) * r, e.clientY + Math.sin(a) * r, a); }  // herbe repoussée autour du doigt
+  });
+  addEventListener('pointerup', () => { last = null; });
+  document.addEventListener('pointerleave', () => { last = null; });
+
+  /* ---------- Confettis & paillettes ---------- */
+  const COL = ['#e8cf7a', '#d9b7bd', '#b9cdd6', '#cfc4dd', '#c5d6a4', '#fbfaf3'];
+  function confetti() {
+    for (let i = 0; i < 170; i++) parts.push({ x: W / 2 + rnd(-60, 60), y: H * .42, vx: rnd(-7, 7), vy: rnd(-14, -3), g: .2,
+      r: rnd(0, 6), vr: rnd(-.3, .3), w: rnd(6, 11), h: rnd(3, 6), c: COL[i % 6], life: rnd(150, 260) });
+  }
+  function drawFx() {
+    if (winActive && Math.random() < .35) parts.push({ x: rnd(0, W), y: -10, vx: rnd(-.6, .6), vy: rnd(1.2, 2.6), g: 0, r: 0, vr: .1,
+      w: 5, h: 5, c: '#ffe27a', life: 300, dot: 1 });
+    if (!parts.length) { if (fxDirty) { fctx.clearRect(0, 0, W, H); fxDirty = false; } return; }
+    fxDirty = true; fctx.clearRect(0, 0, W, H);
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i];
+      p.vx *= .992; p.vy += p.g; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life--;
+      if (p.life <= 0 || p.y > H + 20) { parts.splice(i, 1); continue; }
+      fctx.save(); fctx.translate(p.x, p.y); fctx.rotate(p.r); fctx.fillStyle = p.c;
+      fctx.globalAlpha = Math.min(1, p.life / 40);
+      if (p.dot) { fctx.beginPath(); fctx.arc(0, 0, p.w / 2, 0, 7); fctx.fill(); } else fctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      fctx.restore();
+    }
+  }
+
+  /* ---------- Démonstration automatique : un doigt fantôme balaie l'herbe (utile sur mobile) ---------- */
+  const ring = $('#ring'), hint = $('#hint');
+  let userTouched = false; const demo = { on: false, t0: 0, end: -6500, px: 0, py: 0 };
+  function touched() { userTouched = true; hint.classList.add('off'); ring.classList.remove('on'); demo.on = false; }
+  function sweep(x0, y0, x1, y1) {
+    const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy); if (!d) return;
+    const ang = Math.atan2(dy, dx), steps = Math.min(30, Math.ceil(d / 5));
+    for (let s = 0; s < steps; s++) { const f = s / steps; for (let k = 0; k < 2; k++) addBlade(x0 + dx * f + rnd(-22, 22), y0 + dy * f + rnd(-9, 12), ang); }
+  }
+  function demoStep(t) {
+    if (userTouched) return;
+    if (!demo.on) {                                  // démarre vers 1,5 s, puis se répète toutes les 8 s tant que personne ne touche
+      if (locked || t - demo.end < 8000) return;
+      demo.on = true; demo.t0 = t; demo.px = 0; ring.classList.add('on');
+    }
+    const p = (t - demo.t0) / 2600;
+    if (p >= 1) { demo.on = false; demo.end = t; ring.classList.remove('on'); return; }
+    const x = W * (.12 + .76 * p), y = H * .82 + Math.sin(p * 9.4) * H * .04;   // trajectoire ondulée
+    if (demo.px) sweep(demo.px, demo.py, x, y);
+    demo.px = x; demo.py = y;
+    ring.style.transform = `translate(${x - 22}px,${y - 22}px)`;
+  }
+  setTimeout(() => hint.classList.add('off'), 12000);
+
+  /* ---------- Boucle d'animation ---------- */
+  function loop(t) {
+    demoStep(t);
+    lctx.clearRect(0, 0, W, H);
+    for (let c = 0; c < 3; c++) {                               // un seul tracé par couleur = rapide
+      lctx.fillStyle = swayCols[c]; lctx.beginPath();
+      for (const b of sway) {
+        if (b.c !== c) continue;
+        const s = Math.sin(t * .0017 + b.p + b.x * .004) * b.l * .28 + Math.sin(t * .0006 + b.x * .01) * b.l * .12;
+        blade(lctx, b.x, b.y, b.x + s, b.y - b.l, b.x + s * .3, b.y - b.l * .6, b.w);
+      }
+      lctx.fill();
+    }
+    drawTrail(t); drawFx();
+    requestAnimationFrame(loop);
+  }
+
+  function resize() {
+    W = innerWidth; H = innerHeight;
+    const dpr = Math.min(devicePixelRatio || 1, 1.75);
+    for (const [id, ctx] of [['bg', bctx], ['live', lctx], ['fx', fctx]]) {
+      const c = $('#' + id); c.width = W * dpr; c.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    drawBg(); buildSway();
+  }
+  let rt0; addEventListener('resize', () => { clearTimeout(rt0); rt0 = setTimeout(resize, 150); });
+
+  /* ---------- Les œufs ---------- */
+  const CRACKS = [ // [délai, tracé] — les fissures apparaissent par étapes puis se multiplient
+    ['0s', 'M50 6 L45 26 L55 42 L46 60 L56 74'],
+    ['.3s', 'M56 74 L70 82 L66 96 L78 108'],
+    ['.3s', 'M46 60 L32 68 L36 86 L24 100'],
+    ['.6s', 'M55 42 L72 40 L80 54'],
+    ['.6s', 'M45 26 L30 30 L22 46'],
+    ['.6s', 'M56 74 L52 92 L58 116']
+  ].map(([d, p]) => `<path pathLength="1" style="--d:${d}" d="${p}"/>`).join('');
+
+  // Découpe de la coquille en 5 morceaux (clip-path en % de l'œuf)
+  const POLY = [
+    'polygon(0 0,55% 0,48% 30%,30% 38%,0 33%)',
+    'polygon(55% 0,100% 0,100% 36%,72% 32%,48% 30%)',
+    'polygon(0 33%,30% 38%,48% 30%,72% 32%,100% 36%,100% 62%,60% 55%,45% 56.25%,0 60%)',
+    'polygon(0 60%,45% 56.25%,38% 100%,0 100%)',
+    'polygon(45% 56.25%,60% 55%,100% 62%,100% 100%,38% 100%)'
+  ];
+  const VEC = [[-34, 72, -50], [32, 76, 45], [-8, 46, 18], [-14, 12, -22], [14, 10, 26]]; // dx%, dy%, rotation
+
+  function build() {
+    winner = Math.floor(Math.random() * 4);   // œuf gagnant tiré au hasard à chaque partie
+    locked = false; document.body.classList.remove('busy'); eggsBox.innerHTML = '';
+    ['e1', 'e2', 'e3', 'e4'].forEach((c, i) => {
+      const b = document.createElement('button');
+      b.className = 'egg-wrap'; b.style.setProperty('--i', i); b.setAttribute('aria-label', 'Œuf ' + (i + 1));
+      b.innerHTML = `<span class="shadow"></span><span class="reveal"></span><span class="body"><span class="shell">` +
+        `<span class="egg ${c}"></span><svg class="cracks" viewBox="0 0 100 130" preserveAspectRatio="none">${CRACKS}</svg></span></span>`;
+      b.addEventListener('click', () => pick(b, i));
+      eggsBox.appendChild(b);
+    });
+  }
+
+  function pick(b, i) {
+    if (locked) return;                       // un seul œuf par partie, pas de clics multiples
+    locked = true; document.body.classList.add('busy');
+    const win = i === winner, rv = b.querySelector('.reveal');
+    rv.textContent = win ? '⭐' : '🐥'; rv.classList.add(win ? 'rw' : 'rl');
+    b.classList.add('cracking');              // 0 → 0,9 s : fissures + tremblement
+    setTimeout(() => shatter(b), 900);        // 0,9 → 1,5 s : la coquille éclate
+    setTimeout(() => result(win), 1650);
+  }
+
+  function shatter(b) {
+    const shell = b.querySelector('.shell'), egg = shell.querySelector('.egg');
+    POLY.forEach((p, k) => {
+      const s = egg.cloneNode(); s.style.clipPath = p; shell.appendChild(s);
+      const [dx, dy, r] = VEC[k];
+      s.animate([
+        { transform: 'translate(0,0) rotate(0)' },
+        { transform: `translate(${dx * .5}%,${dy - 55}%) rotate(${r * .5}deg)`, offset: .3 },
+        { transform: `translate(${dx}%,${dy}%) rotate(${r}deg)` }
+      ], { duration: 650, easing: 'cubic-bezier(.3,.1,.6,1)', fill: 'forwards' });
+    });
+    egg.remove(); shell.querySelector('.cracks').remove();
+    b.classList.add('broken');
+  }
+
+  function result(win) {
+    card.className = 'card ' + (win ? 'win' : 'lose');
+    ci.textContent = win ? '🏆' : '🐥';
+    rt.textContent = win ? "C'est gagné !" : 'Dommage, c\'est perdu !';
+    rm.hidden = !win;
+    rm.innerHTML = win ? 'vous remportez <strong>10% de remise</strong><br>sur les 2 nouvelles saveurs<br>Legmod47 X PROTECT<br><em>THE KEEPER OF THE BEES</em>' : '';
+    overlay.classList.add('show');
+    if (win) { winActive = true; confetti(); setTimeout(confetti, 700); }
+  }
+
+  $('#replay').addEventListener('click', () => {
+    overlay.classList.remove('show'); winActive = false; parts.length = 0;
+    setTimeout(build, 250);
+  });
+
+  resize(); build(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
