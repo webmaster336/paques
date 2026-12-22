@@ -113,7 +113,9 @@ h2{margin:6px 0 12px;font:800 clamp(38px,9vw,60px)/1.05 var(--stencil);text-tran
   #eggs{display:grid;grid-template-columns:repeat(2,var(--w));justify-content:center;--w:clamp(92px,30vw,140px);gap:30px 40px}
 }
 h1{position:relative}
-.bf{position:absolute;right:-8px;top:-38px;width:clamp(44px,10vw,70px);pointer-events:none;animation:bfly 3s ease-in-out infinite}
+.bf{position:absolute;right:-8px;top:-38px;width:clamp(44px,10vw,70px);z-index:6;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;animation:bfly 3s ease-in-out infinite}
+.bf::before{content:"";position:absolute;inset:-14px}
+.bf.flying .wing{animation-duration:.16s}
 .bf svg{display:block;width:100%;height:auto;overflow:visible}
 @keyframes bfly{50%{transform:translate(4px,-6px) rotate(6deg)}}
 .wing{transform-origin:50px 40px;animation:flap .45s ease-in-out infinite alternate}
@@ -339,6 +341,30 @@ h1{position:relative}
     '<path d="M49 30Q45 18 38 14M51 30Q55 18 62 14" fill="none" stroke="#ff6a0a" stroke-width="1.6" stroke-linecap="round"/></svg>';
 
   $('h1').insertAdjacentHTML('beforeend', '<span class="bf">' + BF + '</span>');   // papillon à côté du titre
+
+  /* ---------- Clic sur le papillon : il s'envole, fait le tour de l'écran et revient à sa place ---------- */
+  const bfEl = $('.bf');
+  let flying = false;
+  bfEl.addEventListener('click', () => {
+    if (flying) return;
+    flying = true; bfEl.classList.add('flying');
+    const r = bfEl.getBoundingClientRect(), sx = r.left + r.width / 2, sy = r.top + r.height / 2;
+    const cx = W / 2, cy = H / 2, rx = W * .4, ry = H * .38, th0 = Math.atan2(sy - cy, sx - cx), N = 90;
+    const pts = [];
+    for (let i = 0; i <= N; i++) {                      // boucle elliptique + petites ondulations
+      const t = i / N, e = Math.pow(Math.sin(Math.PI * t), .6), th = th0 + 2 * Math.PI * t;
+      const ex = cx + rx * Math.cos(th) + Math.sin(t * 31) * 14, ey = cy + ry * Math.sin(th) + Math.cos(t * 23) * 14;
+      pts.push({ dx: (ex - sx) * e, dy: (ey - sy) * e, e });   // e = 0 au départ et à l'arrivée : retour exact
+    }
+    const frames = pts.map((p, i) => {                  // le papillon reste toujours à l'endroit : seulement une légère inclinaison selon le sens du vol
+      const q = pts[Math.min(i + 1, N)], o = i === N ? pts[N - 1] : p;
+      const tilt = Math.max(-14, Math.min(14, (q.dx - o.dx) * 1.2)) * p.e;
+      return { transform: `translate(${p.dx}px,${p.dy}px) rotate(${tilt}deg) scale(${1 + .35 * p.e})`, offset: i / N };
+    });
+    const end = () => { flying = false; bfEl.classList.remove('flying'); };
+    const an = bfEl.animate(frames, { duration: 6000, easing: 'linear' });
+    an.onfinish = end; an.oncancel = end;
+  });
 
   const CRACKS = [ // [délai, tracé] — les fissures apparaissent par étapes puis se multiplient
     ['0s', 'M50 6 L45 26 L55 42 L46 60 L56 74'],
