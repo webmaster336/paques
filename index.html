@@ -4,10 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Jeu de Pâques – Trouvez l'œuf gagnant !</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@800&family=Playfair+Display:ital,wght@0,500;1,500;1,700&display=swap" rel="stylesheet">
 <style>
+:root{--stencil:"Big Shoulders Stencil Display","Stardos Stencil","Stencil Std",Stencil,Impact,sans-serif;
+  --serif:"Playfair Display","Bodoni MT",Didot,Georgia,serif}
 /* ===== Base ===== */
 html,body{margin:0;height:100%;overflow:hidden;touch-action:none;background:#5a7f3c;
-  font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+  font-family:var(--serif);-webkit-user-select:none;user-select:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #live{z-index:1;pointer-events:none}
 #fx{z-index:30;pointer-events:none}
@@ -16,8 +21,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
   background:radial-gradient(ellipse at 20% 0%,rgba(255,252,200,.45),transparent 55%)}
 main{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;
   justify-content:center;gap:clamp(22px,6vh,60px);pointer-events:none;padding:12px;box-sizing:border-box}
-h1{margin:0;text-align:center;font-size:clamp(22px,5.2vw,40px);color:#3d6234;background:rgba(255,255,255,.86);
-  padding:.35em 1em;border-radius:999px;box-shadow:0 6px 18px rgba(0,60,0,.25);animation:title 3s ease-in-out infinite}
+h1{margin:0;text-align:center;font:italic 500 clamp(18px,4.6vw,34px)/1.2 var(--serif);text-transform:uppercase;letter-spacing:.04em;color:#ff6a0a;background:rgba(20,14,12,.78);
+  padding:.4em 1.1em;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.35);animation:title 3s ease-in-out infinite}
 @keyframes title{50%{transform:translateY(-4px) rotate(-.6deg)}}
 
 /* ===== Œufs ===== */
@@ -43,10 +48,11 @@ h1{margin:0;text-align:center;font-size:clamp(22px,5.2vw,40px);color:#3d6234;bac
 .egg::after{content:"";position:absolute;left:20%;top:12%;width:22%;height:30%;border-radius:50%;
   background:radial-gradient(ellipse at 40% 40%,rgba(255,255,255,.8),transparent 70%);transform:rotate(25deg)}
 /* 4 décors : bandes, pois, zigzag, fleurs */
-.e1{background:repeating-linear-gradient(0deg,transparent 0 14%,rgba(255,255,255,.55) 14% 20%),linear-gradient(160deg,#4a4a4a,#111)}
-.e2{background:radial-gradient(circle,rgba(40,40,40,.85) 0 22%,transparent 24%) 0 0/26% 20%,linear-gradient(160deg,#ffffff,#d8d4cc)}
-.e3{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 130' preserveAspectRatio='none'%3E%3Crect width='100' height='130' fill='%23fbfaf6'/%3E%3Cpath d='M0 10 Q12.5 4 25 10 T50 10 T75 10 T100 10' fill='none' stroke='%23161616' stroke-width='10'/%3E%3Cpath d='M0 30 Q12.5 24 25 30 T50 30 T75 30 T100 30' fill='none' stroke='%23161616' stroke-width='10'/%3E%3Cpath d='M0 50 Q12.5 44 25 50 T50 50 T75 50 T100 50' fill='none' stroke='%23161616' stroke-width='10'/%3E%3Cpath d='M0 70 Q12.5 64 25 70 T50 70 T75 70 T100 70' fill='none' stroke='%23161616' stroke-width='10'/%3E%3Cpath d='M0 90 Q12.5 84 25 90 T50 90 T75 90 T100 90' fill='none' stroke='%23161616' stroke-width='10'/%3E%3Cpath d='M0 110 Q12.5 104 25 110 T50 110 T75 110 T100 110' fill='none' stroke='%23161616' stroke-width='10'/%3E%3Cpath d='M0 130 Q12.5 124 25 130 T50 130 T75 130 T100 130' fill='none' stroke='%23161616' stroke-width='10'/%3E%3C/svg%3E") center/100% 100% no-repeat}
-.e4{background:repeating-linear-gradient(135deg,#fff 0 9%,#161616 9% 18%)}
+.e1::after,.e2::after,.e4::after{opacity:.35}
+.e1{background:radial-gradient(ellipse 36% 14% at 50% 4%,#f3b575,#c9692a 75%,transparent 80%),radial-gradient(circle closest-side at 25% 25%,#eda862 0 55%,#bf5f1f 70%,transparent 78%) 0 0/26% 20%,radial-gradient(circle closest-side at 75% 75%,#eda862 0 55%,#bf5f1f 70%,transparent 78%) 0 0/26% 20%,linear-gradient(160deg,#2b2525,#0e0b0b)}
+.e2{background:radial-gradient(ellipse 36% 14% at 50% 4%,#f3b575,#c9692a 75%,transparent 80%),repeating-linear-gradient(0deg,transparent 0 12%,#c9692a 12% 14%,#f0a860 14% 17%,#b85a1f 17% 19%),linear-gradient(160deg,#2b2525,#0e0b0b)}
+.e3{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 130' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23f2a65a'/%3E%3Cstop offset='1' stop-color='%23a84d17'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='130' fill='url(%23g)'/%3E%3Cpath d='M0 10 Q12.5 4 25 10 T50 10 T75 10 T100 10' fill='none' stroke='%231a1515' stroke-width='10'/%3E%3Cpath d='M0 30 Q12.5 24 25 30 T50 30 T75 30 T100 30' fill='none' stroke='%231a1515' stroke-width='10'/%3E%3Cpath d='M0 50 Q12.5 44 25 50 T50 50 T75 50 T100 50' fill='none' stroke='%231a1515' stroke-width='10'/%3E%3Cpath d='M0 70 Q12.5 64 25 70 T50 70 T75 70 T100 70' fill='none' stroke='%231a1515' stroke-width='10'/%3E%3Cpath d='M0 90 Q12.5 84 25 90 T50 90 T75 90 T100 90' fill='none' stroke='%231a1515' stroke-width='10'/%3E%3Cpath d='M0 110 Q12.5 104 25 110 T50 110 T75 110 T100 110' fill='none' stroke='%231a1515' stroke-width='10'/%3E%3Cpath d='M0 130 Q12.5 124 25 130 T50 130 T75 130 T100 130' fill='none' stroke='%231a1515' stroke-width='10'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+.e4{background:radial-gradient(ellipse 36% 14% at 50% 4%,#f3b575,#c9692a 75%,transparent 80%),repeating-linear-gradient(0deg,transparent 0 6%,#d98238 6% 8%),linear-gradient(160deg,#2b2525,#0e0b0b)}
 
 /* Fissures dessinées progressivement */
 .cracks{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
@@ -73,38 +79,45 @@ h1{margin:0;text-align:center;font-size:clamp(22px,5.2vw,40px);color:#3d6234;bac
   background:rgba(15,40,10,.5);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .35s}
 .overlay.show{opacity:1;pointer-events:auto}
 .card{position:relative;isolation:isolate;overflow:hidden;width:min(92vw,520px);box-sizing:border-box;
-  padding:30px 26px 28px;text-align:center;border-radius:28px;background:linear-gradient(#fffef6,#fff0c4);
+  padding:30px 26px 28px;text-align:center;border-radius:28px;background:linear-gradient(#241a18,#120e0d);border:1px solid rgba(255,138,42,.35);
   box-shadow:0 20px 60px rgba(0,0,0,.4);transform:scale(.5) translateY(40px);transition:transform .55s cubic-bezier(.3,1.5,.5,1)}
 .show .card{transform:none}
-.card.win{border:4px solid #f5b823;box-shadow:0 0 0 6px rgba(255,220,100,.45),0 0 60px rgba(255,200,40,.8),0 20px 60px rgba(0,0,0,.4)}
-.card.win::before{content:"";position:absolute;inset:-60%;z-index:-1;opacity:.45;animation:spin 14s linear infinite;
-  background:conic-gradient(rgba(255,215,80,.8),transparent 12%,rgba(255,215,80,.8) 25%,transparent 37%,rgba(255,215,80,.8) 50%,transparent 62%,rgba(255,215,80,.8) 75%,transparent 87%,rgba(255,215,80,.8))}
+.card.win{border:4px solid #ff6a0a;box-shadow:0 0 0 6px rgba(255,106,10,.35),0 0 60px rgba(255,106,10,.55),0 20px 60px rgba(0,0,0,.4)}
+.card.win::before{content:"";position:absolute;inset:-60%;z-index:-1;opacity:.3;animation:spin 14s linear infinite;
+  background:conic-gradient(rgba(255,106,10,.7),transparent 12%,rgba(255,106,10,.7) 25%,transparent 37%,rgba(255,106,10,.7) 50%,transparent 62%,rgba(255,106,10,.7) 75%,transparent 87%,rgba(255,106,10,.7))}
 @keyframes spin{to{rotate:360deg}}
 .icon{font-size:64px;line-height:1.1;margin-bottom:6px;display:inline-block}
 .win .icon{animation:bounce 1s ease-in-out infinite}
 @keyframes bounce{50%{transform:translateY(-10px) scale(1.12)}}
 .lose .icon{animation:shrug 2.2s ease-in-out infinite}
+@keyframes bflt{0%,100%{translate:0 0;rotate:-6deg}50%{translate:0 -8px;rotate:6deg}}
 @keyframes shrug{0%,100%{rotate:0deg}20%{rotate:-14deg}40%{rotate:14deg}60%{rotate:-10deg}80%{rotate:6deg}}
 .lose::after{content:"🍂";position:absolute;bottom:6px;left:-40px;font-size:26px;animation:roll 4s linear infinite}
 @keyframes roll{to{left:105%;rotate:720deg}}
-h2{margin:6px 0 10px;font-size:clamp(30px,7vw,46px);line-height:1.1;color:#a8455f;text-shadow:0 2px 0 #fff,0 4px 10px rgba(168,69,95,.25)}
-.lose h2{color:#6b5a3a;font-size:clamp(26px,6vw,38px)}
-#rm{margin:0 0 18px;color:#4a3b1e;font-size:clamp(17px,3vw,21px);line-height:1.45}
-#rm strong{background:linear-gradient(transparent 55%,#ffe14d 55%);padding:0 3px}
-#rm em{display:inline-block;margin-top:6px;letter-spacing:.05em;font-style:normal;font-weight:700;color:#3d6234}
-.btn{border:0;cursor:pointer;color:#fff;font:700 18px "Trebuchet MS",sans-serif;padding:13px 34px;border-radius:999px;
-  background:linear-gradient(#8fb862,#55873f);box-shadow:0 6px 0 #3b6330,0 10px 18px rgba(0,0,0,.25);transition:transform .15s}
-.btn:hover{transform:translateY(-2px)}.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #3b6330}
+h2{margin:6px 0 12px;font:800 clamp(38px,9vw,60px)/1.05 var(--stencil);text-transform:uppercase;letter-spacing:.04em;color:#ff6a0a;text-shadow:0 2px 16px rgba(255,106,10,.35)}
+.lose h2{color:#e9c9a8;font-size:clamp(32px,8vw,50px)}
+#rm{margin:0 0 20px;color:#f1e3d3;font-family:var(--serif);font-size:clamp(17px,3vw,21px);line-height:1.5}
+#rm strong{color:#fff;background:linear-gradient(transparent 60%,rgba(255,106,10,.5) 60%);padding:0 3px}
+#rm em{display:inline-block;margin-top:6px;letter-spacing:.05em;font-style:italic;font-weight:700;color:#ff8a2a}
+.btn{border:0;cursor:pointer;color:#fff;font:700 17px var(--serif);text-transform:uppercase;letter-spacing:.08em;padding:13px 34px;border-radius:999px;
+  background:linear-gradient(#ff8a2a,#e55a00);box-shadow:0 6px 0 #9c3c00,0 10px 18px rgba(0,0,0,.25);transition:transform .15s}
+.btn:hover{transform:translateY(-2px)}.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #9c3c00}
 .ring{position:fixed;left:0;top:0;width:44px;height:44px;border-radius:50%;z-index:3;pointer-events:none;opacity:0;
   transition:opacity .3s;border:3px solid rgba(255,255,255,.9);background:rgba(255,255,255,.28);box-shadow:0 0 14px rgba(255,255,255,.6)}
 .ring.on{opacity:1}
-.hint{margin:0;font-size:clamp(14px,3.6vw,18px);color:#3d6234;background:rgba(255,255,255,.82);padding:.4em 1em;
+.hint{margin:0;font-size:clamp(14px,3.6vw,18px);font-style:italic;text-transform:uppercase;letter-spacing:.05em;color:#ff6a0a;background:rgba(20,14,12,.78);padding:.4em 1em;
   border-radius:999px;transition:opacity .6s;animation:title 3s ease-in-out infinite}
 .hint.off{opacity:0}
 /* Smartphone en portrait : 2 œufs en haut, 2 en bas */
 @media (max-width:640px) and (orientation:portrait){
   #eggs{display:grid;grid-template-columns:repeat(2,var(--w));justify-content:center;--w:clamp(92px,30vw,140px);gap:30px 40px}
 }
+h1{position:relative}
+.bf{position:absolute;right:-8px;top:-38px;width:clamp(44px,10vw,70px);pointer-events:none;animation:bfly 3s ease-in-out infinite}
+.bf svg{display:block;width:100%;height:auto;overflow:visible}
+@keyframes bfly{50%{transform:translate(4px,-6px) rotate(6deg)}}
+.wing{transform-origin:50px 40px;animation:flap .45s ease-in-out infinite alternate}
+@keyframes flap{to{transform:scaleX(.3)}}
 @media (prefers-reduced-motion:reduce){.body,h1{animation:none}}
 </style>
 </head>
@@ -114,7 +127,7 @@ h2{margin:6px 0 10px;font-size:clamp(30px,7vw,46px);line-height:1.1;color:#a8455
 <div class="light"></div>
 <div class="ring" id="ring"></div> <!-- doigt fantôme de démonstration -->
 <main>
-  <h1>🐣 Trouvez l'œuf gagnant !</h1>
+  <h1>Trouvez l'œuf gagnant !</h1>
   <div id="eggs"></div>
   <p class="hint" id="hint">🌿 Glissez dans l'herbe !</p>
 </main>
@@ -316,6 +329,17 @@ h2{margin:6px 0 10px;font-size:clamp(30px,7vw,46px);line-height:1.1;color:#a8455
   let rt0; addEventListener('resize', () => { clearTimeout(rt0); rt0 = setTimeout(resize, 150); });
 
   /* ---------- Les œufs ---------- */
+  /* Papillon orange (remplace le poussin) : ailes qui battent */
+  const WING = '<path fill="#ff6a0a" d="M52 38C58 20 78 6 94 8C98 22 90 40 70 46C62 48 56 44 52 38Z"/>' +
+    '<path fill="#ff6a0a" d="M52 44C60 50 74 50 78 58C80 66 72 68 68 64L62 74C56 70 52 58 52 44Z"/>' +
+    '<path fill="none" stroke="#1a1210" stroke-width="1.4" stroke-linecap="round" d="M55 38C65 30 77 21 89 13M55 41C67 38 80 33 91 28M56 44C64 44 73 43 80 41M58 49C64 54 70 57 74 60"/>';
+  const BF = '<svg viewBox="0 0 100 80" aria-hidden="true"><g class="wing">' + WING + '</g>' +
+    '<g transform="translate(100 0) scale(-1 1)"><g class="wing">' + WING + '</g></g>' +
+    '<ellipse cx="50" cy="44" rx="2.6" ry="15" fill="#b83f00"/>' +
+    '<path d="M49 30Q45 18 38 14M51 30Q55 18 62 14" fill="none" stroke="#ff6a0a" stroke-width="1.6" stroke-linecap="round"/></svg>';
+
+  $('h1').insertAdjacentHTML('beforeend', '<span class="bf">' + BF + '</span>');   // papillon à côté du titre
+
   const CRACKS = [ // [délai, tracé] — les fissures apparaissent par étapes puis se multiplient
     ['0s', 'M50 6 L45 26 L55 42 L46 60 L56 74'],
     ['.3s', 'M56 74 L70 82 L66 96 L78 108'],
@@ -352,7 +376,7 @@ h2{margin:6px 0 10px;font-size:clamp(30px,7vw,46px);line-height:1.1;color:#a8455
     if (locked) return;                       // un seul œuf par partie, pas de clics multiples
     locked = true; document.body.classList.add('busy');
     const win = i === winner, rv = b.querySelector('.reveal');
-    rv.textContent = win ? '⭐' : '🐥'; rv.classList.add(win ? 'rw' : 'rl');
+    rv.innerHTML = win ? '⭐' : '🐥'; rv.classList.add(win ? 'rw' : 'rl');
     b.classList.add('cracking');              // 0 → 0,9 s : fissures + tremblement
     setTimeout(() => shatter(b), 900);        // 0,9 → 1,5 s : la coquille éclate
     setTimeout(() => result(win), 1650);
@@ -375,7 +399,7 @@ h2{margin:6px 0 10px;font-size:clamp(30px,7vw,46px);line-height:1.1;color:#a8455
 
   function result(win) {
     card.className = 'card ' + (win ? 'win' : 'lose');
-    ci.textContent = win ? '🏆' : '🐥';
+    ci.innerHTML = win ? '🏆' : '🐥';
     rt.textContent = win ? "C'est gagné !" : 'Dommage, c\'est perdu !';
     rm.hidden = !win;
     rm.innerHTML = win ? 'Vous remportez<br><strong>10% de remise</strong> sur les gammes<br><em>The Keeper of the bees et Héritage 1970</em><br>ou un goodies offert !' : '';
